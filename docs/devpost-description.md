@@ -13,7 +13,7 @@ Category: 1 (VAL/GC). Bonus: Best AI-Powered Workflow Story (link to `AI_SHOWCAS
 > - Sentinels, Lotus defense: placeable utility around A10 in 18% of defense rounds (22/121), league 4%.
 > - Operator, Cloud9: an Operator in 102 of 942 team-rounds (10.8%) against 13.6% for the league (1,504 of 11,034). Almost all of it is one player, OXY, on defense: Haven defense 30/80 rounds (league 179/844), Pearl defense 27/72 (league 200/616), Ascent defense 14/34 (league 190/516). On attack Cloud9 had an Operator in 6 of 463 rounds. First-fight timing and spot are based on at most 12 tracked fights per map, so they are not quoted.
 > - Readability (self-scouting) for Cloud9: e.g. Haven defense 48.0 (league average 42.4, rank 4 of 11, 3 signals, 80 rounds); Lotus defense 25.2 (league 35.2, rank 7 of 7, 2 signals, 127 rounds). Descriptive only.
-> - Screenshots: `docs/shots/real-opponent.png`, `real-self.png`, `real-map-lotus.png`, `real-map-haven.png`, `real-map-icebox.png`.
+> - Screenshots of the deployed demo (https://scout-brief.pages.dev/): `docs/shots/live-top-help.png` (opponent brief with the how-to-read panel open), `docs/shots/live-map-opponent.png` (map explorer), `docs/shots/live-self-top.png` (self-scouting readability).
 > - Sanity check on the aim direction: for placeable-utility spots with a consistent aim (consistency >= 0.6), 487 of 549 (89%) point toward the opposing side's spawn.
 > Not yet checked against VODs. These are outputs of the tool, not findings, until `docs/vod-check-plan.md` has been worked through.
 
@@ -77,12 +77,12 @@ TODO(owner/data).
 
 ## Built with
 
-Python, TypeScript, Vite, HTML canvas, PyCharm, WebStorm, JetBrains Junie / Air (TODO(owner): confirm what was really used), GRID esports data.
+Python (standard library), TypeScript, Vite, HTML canvas, Cloudflare Pages, GitHub, GRID esports data. JetBrains tools: PyCharm and WebStorm are installed; using them on this project (IDE project config, test runner, screen recording) is the next step and is still pending. Junie CLI was installed but could not run (no active JetBrains AI subscription); nothing was built with it.
 
 ## Links (fill at submission)
 
-- Repo: TODO
-- Live demo: TODO
+- Repo: https://github.com/sanora-web/scout-brief
+- Live demo: https://scout-brief.pages.dev/
 - Video: TODO
 - Bonus write-up: `AI_SHOWCASE.md` in the repo (TODO: URL)
 

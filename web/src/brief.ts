@@ -34,8 +34,12 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
     return;
   }
   const gates = ds.index.gates;
-  const st: State = { teamId: teams[0].id, map: ds.index.maps[0], side: "defense", category: "placeable",
+  // Start on the team with the most rounds, and on that team's best-sampled map and side, so the
+  // first screen always shows a populated map instead of an empty state.
+  const startTeam = [...teams].sort((a, b) => b.rounds - a.rounds || a.name.localeCompare(b.name))[0];
+  const st: State = { teamId: startTeam.id, map: ds.index.maps[0], side: "defense", category: "placeable",
     vsLeague: true, minRounds: 5, highlight: null, showAll: false };
+  let explorerPicked = false;
 
   // ---- top bar -----------------------------------------------------------------
   const bar = el("div", "bar");
@@ -66,6 +70,7 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
   const exBody = el("div", "grid");
 
   let team!: TeamData;
+  teamSel.value = st.teamId;
 
   async function renderAll(): Promise<void> {
     team = await ds.team(st.teamId);
@@ -81,6 +86,15 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
       badge(`spots need ≥ ${st.minRounds} rounds, sides need ≥ ${gates.min_side_rounds}`, "plain"));
     renderPredictability();
     renderCards();
+    if (!explorerPicked || !team.maps[st.map]?.[st.side]) {
+      const best = bestSampled(team);
+      if (best) {
+        st.map = best.map; st.side = best.side;
+        if (!hasUtility(team.maps[st.map]?.[st.side], st.category)) st.category = "all";
+        mapSel.value = st.map; setSeg(sideSeg, st.side); catSel.value = st.category;
+      }
+      explorerPicked = true;
+    }
     renderExplorer();
   }
 
@@ -328,6 +342,21 @@ function predCard(map: string, side: Side, p: Predictability, rounds: number): H
   }
   c.append(ul);
   return c;
+}
+
+/** The map/side where this team has the most rounds (only sides that have some placeable/utility data are preferred). */
+function bestSampled(team: TeamData): { map: string; side: Side } | null {
+  let best: { map: string; side: Side; rounds: number } | null = null;
+  for (const [map, block] of Object.entries(team.maps)) for (const side of ["attack", "defense"] as Side[]) {
+    const b = block[side];
+    if (!b || b.rounds <= 0) continue;
+    if (!best || b.rounds > best.rounds) best = { map, side, rounds: b.rounds };
+  }
+  return best && { map: best.map, side: best.side };
+}
+
+function hasUtility(b: SideBlock | undefined, category: string): boolean {
+  return !!b && (b.by_category[category]?.cells.length ?? 0) > 0;
 }
 
 // ---- tiny DOM helpers -----------------------------------------------------------------

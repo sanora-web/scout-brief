@@ -8,6 +8,14 @@ Built for the [Cloud9 x JetBrains: Sky's The Limit Hackathon 2026](https://cloud
 >
 > This repository itself contains no match data, only code and a small *synthetic* sample (fake teams, fake maps, invented numbers) for running the interface and the tests.
 
+## Screenshots
+
+Taken from the live demo with the real aggregates.
+
+| Opponent brief, with "How to read this" open | Map explorer (G2 Esports, best-sampled map and side) | Self-scouting: readability of Cloud9 |
+|---|---|---|
+| ![Opponent brief](docs/shots/live-top-help.png) | ![Map explorer](docs/shots/live-map-opponent.png) | ![Self-scouting](docs/shots/live-self-top.png) |
+
 ## What it does
 
 - **One-page brief.** Pick an opponent and the page opens with plain-English cards, e.g. "Puts placeable utility around D13 in 64% of defense rounds on <map> (n=72), usually facing south-east. League average: 23%." Cards are ranked by how far the team sits above the league average; spots with fewer rounds than the threshold you set are hidden. (The example is from the synthetic sample.)
