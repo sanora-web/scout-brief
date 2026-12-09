@@ -1,0 +1,113 @@
+# Scout Brief
+
+A pre-match scouting page for VALORANT coaches. Pick the next opponent and it shows where that team likes to put its utility and how its Operator player behaves, each number next to the number of rounds behind it. A second tab turns the same lens on your own team, because a habit that is easy for you to repeat is just as easy for an opponent to read.
+
+Built for the [Cloud9 x JetBrains: Sky's The Limit Hackathon 2026](https://cloud9.devpost.com/), Category 1 (VALORANT / Game Changers).
+
+> **Status: early.** The interface and the data pipeline exist. Everything you can see in the repo right now runs on a small *synthetic* dataset (fake teams, fake maps, invented numbers), and the page says so in a banner. Real GRID data goes in once the pipeline has been checked against it.
+
+## What it does
+
+- **One-page brief.** Pick an opponent and the page opens with plain-English cards, e.g. "Puts placeable utility around D13 in 64% of defense rounds on <map> (n=72), usually facing south-east. League average: 23%." Cards are ranked by how far the team sits above the league average; spots with fewer rounds than the threshold you set are hidden. (The example is from the synthetic sample.)
+- **Evidence under every card.** Each card expands to the rounds it counts (series, round number), so the claim can be checked in the VOD.
+- **Heatmap against the league.** Where utility is thrown from, coloured by more or less than the league does on the same map and side. Numbered rings mark the strongest spots; arrows show the usual facing direction when it is consistent.
+- **Operator profile.** How often the team has an Operator, who holds it, when the first Operator fight happens (0–20s, 20–40s, 40s+) and where.
+- **Self-scouting.** The same cards for your own team, plus a 0–100 readability score per map and side built from utility-spot repetition and Operator habits. It states which of the five signals it is based on, how it compares with the league, and it shows no number below 20 rounds / 30 placeable casts. It describes repetition in the sample; it is not validated against results.
+- **Print / save as PDF** gives a one-page handout.
+
+## How it is put together
+
+```
+GRID starter data (local clone, never in this repo)
+        │  pipeline/  (Python, standard library only)
+        ▼
+aggregate JSON  (a few hundred KB: per-team heatmap cells, hotspots, Operator stats)
+        │  web/  (TypeScript + Vite, canvas heatmaps, no framework)
+        ▼
+static site → Cloudflare Pages / GitHub Pages
+```
+
+The site is fully static. It only ever loads the aggregate JSON, never match files, so it can be hosted anywhere for free.
+
+## Run it
+
+You need Python 3.11+ and Node 20+.
+
+```bash
+# 1. the web app, on the synthetic sample
+cd web
+npm install
+npm run dev          # http://localhost:5173
+
+# 2. tests (no data needed, they use invented fixtures)
+python -m unittest discover -s pipeline/tests -v
+cd web && npm test
+
+# 3. regenerate the synthetic sample
+python scripts/make_sample.py
+```
+
+With real data (after registering for the hackathon and cloning the starter repo **next to** this project; the clone is about 2.7 GB):
+
+```
+hackathon/
+├── stl-hackathon-2026-grid-starter/   <- licensed data, never commit
+└── scout-brief/                       <- this repo
+```
+
+```bash
+python -m venv .venv && . .venv/bin/activate        # .venv/ is git-ignored
+python -m pip install -e pipeline zstandard         # zstandard is needed on Python < 3.14
+D=../stl-hackathon-2026-grid-starter
+
+# 1. check the parser against one series (should print PASS for every line)
+scout-brief inspect --data-dir $D --series 2972877
+# 2. (optional) list ability ids; config/ability_categories.json already maps all 111 seen so far
+scout-brief list-abilities --data-dir $D
+# 3. build aggregates. VCT Americas 2025 (106 series) takes about 3 minutes.
+scout-brief build --data-dir $D --event "VCT Americas" --out web/public/data
+cd web && npm install && npm run dev                # data/ is preferred over sample/ when it exists
+```
+
+`scout-brief build` refuses to read from a folder inside this repository and prints a warning if the rounds it found differ from the final scores. `web/public/data/` is git-ignored; before building a deployable site, make sure only aggregates are in it.
+
+## About the data
+
+Match data comes from the hackathon's GRID starter repository. Its licence allows use for the hackathon only and forbids redistributing it, so:
+
+- no raw or decompressed GRID files are in this repo, and `.gitignore` plus `scripts/check_no_data.sh` are there to keep it that way (run the script before every push);
+- the deployed site contains aggregates only, which the organizers confirmed is fine for judges in their Q&A;
+- the heatmaps are drawn on a plain schematic square instead of the game's map art, and the demo uses no Riot artwork or logos.
+
+VALORANT is a trademark of Riot Games. This project is not endorsed by Riot Games, Cloud9 or JetBrains. Match data provided by GRID.
+
+GRID gives the position of the caster when an ability is used, not where it lands. The heatmaps therefore show where utility was *thrown from*. Estimating the landing spot is not done on purpose; the reasoning is in [docs/landing-spot.md](docs/landing-spot.md). The arrows show the facing direction only.
+
+## Built with JetBrains tools
+
+PyCharm for the pipeline, WebStorm for the web app, and Junie / Air for agent-assisted work. How each one is used, and the evidence trail, is written down in [docs/jetbrains-plan.md](docs/jetbrains-plan.md). That file will be rewritten with what actually happened before submission.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `pipeline/` | feed + supplement parser, aggregation, CLI, tests |
+| `web/` | the dashboard |
+| `config/ability_categories.json` | ability id → category (placeable, recon, smoke, stall, flash) |
+| `docs/data-model.md` | what the pipeline expects from the feed, definitions, what is still a guess |
+| `docs/landing-spot.md` | why landing spots are not estimated |
+| `docs/devpost-description.md`, `docs/video-script.md`, `AI_SHOWCASE.md` | submission drafts (TODOs marked) |
+| `scripts/` | synthetic sample generator, pre-push data check |
+
+## Known gaps
+
+- The feed parser was written from the starter repo's documentation and then checked against real series; the verified behaviour is listed in `docs/data-model.md`. Only VCT Americas 2025 has been built so far.
+- Ability categories were assigned by hand from public ability descriptions (a few are marked uncertain in `config/ability_categories.json`).
+- Map orientation is a presentation choice (attackers at the bottom, ATK/DEF markers); the in-game minimap may be rotated differently. Aim arrows assume `view` shares the x/y frame of `position`.
+- The real-data build used here is VCT Americas 2025 only, which is recorded at 1 Hz, so spots are approximate.
+- No landing-spot estimate (see above).
+- The readability score has not been checked against anything outside the sample.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The licence covers this project's code only; the GRID data has its own terms.
