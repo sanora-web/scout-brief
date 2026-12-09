@@ -4,7 +4,9 @@ A pre-match scouting page for VALORANT coaches. Pick the next opponent and it sh
 
 Built for the [Cloud9 x JetBrains: Sky's The Limit Hackathon 2026](https://cloud9.devpost.com/), Category 1 (VALORANT / Game Changers).
 
-> **Status: early.** The interface and the data pipeline exist. Everything you can see in the repo right now runs on a small *synthetic* dataset (fake teams, fake maps, invented numbers), and the page says so in a banner. Real GRID data goes in once the pipeline has been checked against it.
+> **Live demo (real aggregates):** https://scout-brief.pages.dev/
+>
+> This repository itself contains no match data, only code and a small *synthetic* sample (fake teams, fake maps, invented numbers) for running the interface and the tests.
 
 ## What it does
 
@@ -71,12 +73,12 @@ cd web && npm install && npm run dev                # data/ is preferred over sa
 
 `scout-brief build` refuses to read from a folder inside this repository and prints a warning if the rounds it found differ from the final scores. `web/public/data/` is git-ignored; before building a deployable site, make sure only aggregates are in it.
 
-## About the data
+## Data & licensing
 
 Match data comes from the hackathon's GRID starter repository. Its licence allows use for the hackathon only and forbids redistributing it, so:
 
 - no raw or decompressed GRID files are in this repo, and `.gitignore` plus `scripts/check_no_data.sh` are there to keep it that way (run the script before every push);
-- the deployed site contains aggregates only, which the organizers confirmed is fine for judges in their Q&A;
+- the deployed demo contains aggregates only (per-team heatmap cells, hotspots, Operator stats, spawn points), which the organizers confirmed is fine for judges in their Q&A. The aggregates are uploaded to the host directly and are git-ignored here, so they are not in the repository;
 - the heatmaps are drawn on a plain schematic square instead of the game's map art, and the demo uses no Riot artwork or logos.
 
 VALORANT is a trademark of Riot Games. This project is not endorsed by Riot Games, Cloud9 or JetBrains. Match data provided by GRID.
