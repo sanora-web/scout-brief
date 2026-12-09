@@ -1,0 +1,525 @@
+{
+ "_note": "SYNTHETIC TEST DATA. Invented. Not derived from any GRID or Riot data.",
+ "games": [
+  {
+   "series_id": "s-fake",
+   "game_id": "g1",
+   "map_name": "Synthetic Map",
+   "players": [
+    {
+     "player_id": "p-red-1",
+     "name": "FakeRed1",
+     "team_id": "t-red",
+     "team_name": "Fake Red",
+     "agent": "FakeAgentA"
+    },
+    {
+     "player_id": "p-blue-1",
+     "name": "FakeBlue1",
+     "team_id": "t-blue",
+     "team_name": "Fake Blue",
+     "agent": "FakeAgentB"
+    }
+   ],
+   "team_start_side": {
+    "t-red": "attack",
+    "t-blue": "defense"
+   }
+  }
+ ],
+ "envelopes": [
+  {
+   "id": "env-1",
+   "occurredAt": "2023-11-14T22:13:20.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 1,
+   "events": [
+    {
+     "id": "evt-game-started-round",
+     "type": "game-started-round",
+     "includesFullState": false,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker"
+         },
+         {
+          "id": "t-blue",
+          "side": "defender"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-2",
+   "occurredAt": "2023-11-14T22:13:50.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 2,
+   "events": [
+    {
+     "id": "evt-round-ended-freezetime",
+     "type": "round-ended-freezetime",
+     "includesFullState": true,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker",
+          "players": [
+           {
+            "id": "p-red-1",
+            "inventory": [
+             "pistol"
+            ]
+           }
+          ]
+         },
+         {
+          "id": "t-blue",
+          "side": "defender",
+          "players": [
+           {
+            "id": "p-blue-1",
+            "inventory": [
+             "Synthetic Sniper (operator)"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-3",
+   "occurredAt": "2023-11-14T22:14:02.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 3,
+   "events": [
+    {
+     "id": "evt-player-killed-player",
+     "type": "player-killed-player",
+     "includesFullState": false,
+     "actor": {
+      "type": "player",
+      "id": "p-blue-1",
+      "stateDelta": {
+       "game": {
+        "weaponKills": {
+         "operator": 1
+        }
+       }
+      },
+      "state": {
+       "name": "FakeBlue1",
+       "game": {
+        "position": {
+         "x": 7000,
+         "y": 8000
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-4",
+   "occurredAt": "2023-11-14T22:14:39.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 4,
+   "events": [
+    {
+     "id": "evt-team-won-round",
+     "type": "team-won-round",
+     "includesFullState": false,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker"
+         },
+         {
+          "id": "t-blue",
+          "side": "defender"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-5",
+   "occurredAt": "2023-11-14T22:14:40.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 5,
+   "events": [
+    {
+     "id": "evt-game-ended-round",
+     "type": "game-ended-round",
+     "includesFullState": false,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker"
+         },
+         {
+          "id": "t-blue",
+          "side": "defender"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-6",
+   "occurredAt": "2023-11-14T22:15:00.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 6,
+   "events": [
+    {
+     "id": "evt-game-started-round",
+     "type": "game-started-round",
+     "includesFullState": false,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker"
+         },
+         {
+          "id": "t-blue",
+          "side": "defender"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-7",
+   "occurredAt": "2023-11-14T22:15:30.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 7,
+   "events": [
+    {
+     "id": "evt-round-ended-freezetime",
+     "type": "round-ended-freezetime",
+     "includesFullState": true,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker",
+          "players": [
+           {
+            "id": "p-red-1",
+            "inventory": [
+             "pistol"
+            ]
+           }
+          ]
+         },
+         {
+          "id": "t-blue",
+          "side": "defender",
+          "players": [
+           {
+            "id": "p-blue-1",
+            "inventory": [
+             "Synthetic Sniper (operator)"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-8",
+   "occurredAt": "2023-11-14T22:16:19.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 8,
+   "events": [
+    {
+     "id": "evt-team-won-round",
+     "type": "team-won-round",
+     "includesFullState": false,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker"
+         },
+         {
+          "id": "t-blue",
+          "side": "defender"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "env-9",
+   "occurredAt": "2023-11-14T22:16:20.000Z",
+   "seriesId": "s-fake",
+   "sequenceNumber": 9,
+   "events": [
+    {
+     "id": "evt-game-ended-round",
+     "type": "game-ended-round",
+     "includesFullState": false,
+     "seriesState": {
+      "games": [
+       {
+        "id": "g1",
+        "map": {
+         "name": "Synthetic Map",
+         "bounds": {
+          "min": {
+           "x": 0,
+           "y": 0
+          },
+          "max": {
+           "x": 10000,
+           "y": 10000
+          }
+         }
+        },
+        "teams": [
+         {
+          "id": "t-red",
+          "side": "attacker"
+         },
+         {
+          "id": "t-blue",
+          "side": "defender"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "supplement": [
+  {
+   "series_id": "s-fake",
+   "game_id": "g1",
+   "grid_event_id": "cast-1-a",
+   "in_grid": true,
+   "occurred_at": "2023-11-14T22:13:55.000Z",
+   "player_id": "p-red-1",
+   "ability": "synthetic-trap",
+   "slot": "ABILITY_1",
+   "quality": "ok",
+   "interpolated": {
+    "position": {
+     "x": 2100,
+     "y": 3000,
+     "z": 0
+    },
+    "view": {
+     "x": 0.0,
+     "y": 1.0,
+     "z": 0.0
+    }
+   }
+  },
+  {
+   "series_id": "s-fake",
+   "game_id": "g1",
+   "grid_event_id": "cast-1-b",
+   "in_grid": false,
+   "occurred_at": "2023-11-14T22:13:30.000Z",
+   "player_id": "p-red-1",
+   "ability": "synthetic-trap",
+   "slot": "ABILITY_1",
+   "quality": "ok",
+   "interpolated": {
+    "position": {
+     "x": 1,
+     "y": 1,
+     "z": 0
+    }
+   }
+  },
+  {
+   "series_id": "s-fake",
+   "game_id": "g1",
+   "grid_event_id": "cast-2-a",
+   "in_grid": true,
+   "occurred_at": "2023-11-14T22:15:35.000Z",
+   "player_id": "p-red-1",
+   "ability": "synthetic-trap",
+   "slot": "ABILITY_1",
+   "quality": "ok",
+   "interpolated": {
+    "position": {
+     "x": 2200,
+     "y": 3000,
+     "z": 0
+    },
+    "view": {
+     "x": 0.0,
+     "y": 1.0,
+     "z": 0.0
+    }
+   }
+  },
+  {
+   "series_id": "s-fake",
+   "game_id": "g1",
+   "grid_event_id": "cast-2-b",
+   "in_grid": false,
+   "occurred_at": "2023-11-14T22:15:10.000Z",
+   "player_id": "p-red-1",
+   "ability": "synthetic-trap",
+   "slot": "ABILITY_1",
+   "quality": "ok",
+   "interpolated": {
+    "position": {
+     "x": 1,
+     "y": 1,
+     "z": 0
+    }
+   }
+  }
+ ]
+}
