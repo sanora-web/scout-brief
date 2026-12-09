@@ -1,0 +1,64 @@
+{
+ "synthetic": true,
+ "generated_at": "2026-12-10T00:00:00+00:00",
+ "source_note": "SYNTHETIC SAMPLE DATA - invented numbers, fake teams and maps. Not from GRID or Riot.",
+ "grid_n": 16,
+ "maps": [
+  "Synthetic Map 1",
+  "Synthetic Map 2"
+ ],
+ "time_buckets": [
+  "0-20s",
+  "20-40s",
+  "40s+"
+ ],
+ "teams": [
+  {
+   "id": "t5",
+   "name": "Home Team (synthetic)",
+   "rounds": 288,
+   "matches": 6,
+   "is_home": true
+  },
+  {
+   "id": "t1",
+   "name": "Synthetic Team Alpha",
+   "rounds": 288,
+   "matches": 6,
+   "is_home": false
+  },
+  {
+   "id": "t2",
+   "name": "Synthetic Team Bravo",
+   "rounds": 288,
+   "matches": 6,
+   "is_home": false
+  },
+  {
+   "id": "t3",
+   "name": "Synthetic Team Charlie",
+   "rounds": 288,
+   "matches": 6,
+   "is_home": false
+  },
+  {
+   "id": "t4",
+   "name": "Synthetic Team Delta",
+   "rounds": 288,
+   "matches": 6,
+   "is_home": false
+  },
+  {
+   "id": "t6",
+   "name": "Synthetic Team Echo",
+   "rounds": 24,
+   "matches": 1,
+   "is_home": false
+  }
+ ],
+ "gates": {
+  "min_side_rounds": 20,
+  "min_util_casts": 30,
+  "min_op_rounds": 8
+ }
+}
