@@ -1,7 +1,7 @@
 import type { Dataset } from "./data";
-import { drawHeatmap, type HeatCell, type Marker, type Spawn } from "./heatmap";
+import { drawHeatmap, heatmapPoint, type HeatCell, type Marker, type Spawn } from "./heatmap";
 import { rotateNorm } from "./orient";
-import { buildInsights, cellName, compass, pct, type Insight } from "./insights";
+import { buildInsights, cellName, compass, heatmapSummary, pct, type Insight } from "./insights";
 import type { Evidence, Hotspot, OperatorPlayer, Predictability, Side, SideBlock, TeamData } from "./types";
 
 export type BriefMode = "opponent" | "self";
@@ -66,8 +66,11 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
   const catSel = select([["placeable", "Placeable"], ["all", "All utility"], ["recon", "Recon"], ["smoke", "Smoke"], ["stall", "Stall"], ["flash", "Flash"]],
     st.category, (v) => ((st.category = v), (st.highlight = null), renderExplorer()));
   const vs = checkbox("Compare with league average", st.vsLeague, (v) => ((st.vsLeague = v), renderExplorer()));
-  exCtl.append(label("Map", mapSel), label("Side", sideSeg), label("Utility", catSel), vs);
+  const sideCtl = el("div", "ctl");
+  sideCtl.append(el("span", "ctl-label", "Side"), sideSeg);
+  exCtl.append(label("Map", mapSel), sideCtl, label("Utility", catSel), vs);
   const exBody = el("div", "grid");
+  explHost.append(el("h3", "", "Explore on the map"), exCtl, exBody);
 
   let team!: TeamData;
   teamSel.value = st.teamId;
@@ -132,21 +135,23 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
       setSeg(sideSeg, st.side);
       catSel.value = st.category;
       renderExplorer();
-      explHost.scrollIntoView({ behavior: "smooth", block: "start" });
+      explHost.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     })));
     cardsHost.append(grid);
     if (all.length > TOP_CARDS) {
       const more = el("button", "ghost", st.showAll ? "Show fewer" : `Show all ${all.length} findings`);
       more.type = "button";
-      more.addEventListener("click", () => ((st.showAll = !st.showAll), renderCards()));
+      more.addEventListener("click", () => {
+        st.showAll = !st.showAll;
+        renderCards();
+        cardsHost.querySelector<HTMLButtonElement>("button.ghost")?.focus();
+      });
       cardsHost.append(more);
     }
   }
 
   // ---- explorer --------------------------------------------------------------------
   function renderExplorer(): void {
-    explHost.innerHTML = "";
-    explHost.append(el("h3", "", "Explore on the map"), exCtl, exBody);
     exBody.innerHTML = "";
     const left = el("div", "panel");
     const right = el("div", "panel");
@@ -169,15 +174,19 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
       host.append(el("p", "muted", "No casts in this selection."));
       return;
     }
-    const lgRate = new Map<string, number>();
+    const lgRounds = new Map<string, number>();
     const lgUtil = lg?.by_category[st.category];
-    lgUtil?.cells.forEach(([ix, iy, , r]) => lgRate.set(`${ix},${iy}`, lg && lg.rounds ? r / lg.rounds : 0));
+    lgUtil?.cells.forEach(([ix, iy, , r]) => lgRounds.set(`${ix},${iy}`, r));
     const maxRate = Math.max(...util.cells.map((c) => c[3] / b.rounds), 0.0001);
     const cells: HeatCell[] = [];
+    const summaryCells: { ix: number; iy: number; count: number; league?: { count: number; sample: number } }[] = [];
     for (const [ix, iy, casts, rounds] of util.cells) {
       if (rounds < st.minRounds) continue;
+      const leagueCount = lgRounds.get(`${ix},${iy}`) ?? 0;
+      summaryCells.push({ ix, iy, count: rounds,
+        league: st.vsLeague && lg?.rounds ? { count: leagueCount, sample: lg.rounds } : undefined });
       const rate = rounds / b.rounds;
-      const base = lgRate.get(`${ix},${iy}`) ?? 0;
+      const base = lg?.rounds ? leagueCount / lg.rounds : 0;
       cells.push({ ix, iy, v: st.vsLeague ? Math.max(-1, Math.min(1, (rate - base) / 0.12)) : rate / maxRate,
         label: `${cellName(ix, iy)}: ${rounds}/${b.rounds} rounds (${pct(rate)}), ${casts} casts` + (st.vsLeague ? ` · league ${pct(base)}` : "") });
     }
@@ -188,13 +197,20 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
       highlight: !!st.highlight && Math.abs(h.ix - st.highlight.ix) <= 1 && Math.abs(h.iy - st.highlight.iy) <= 1,
     }));
     const canvas = el("canvas");
+    const summary = heatmapSummary(`${catSel.selectedOptions[0].textContent} cast locations on ${st.map}, ${st.side}.`,
+      summaryCells, b.rounds, "rounds with a cast");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", summary);
+    const summaryText = el("p", "legend muted", summary);
+    summaryText.setAttribute("aria-hidden", "true");
     const tip = el("div", "tip");
     const wrap = el("div", "canvas-wrap");
     wrap.append(canvas, tip);
     const hit = drawHeatmap(canvas, cells, { n: ds.index.grid_n, diverging: st.vsLeague, markers, spawns: spawnsFor(st.map) });
     canvas.addEventListener("mousemove", (e) => {
       const r = canvas.getBoundingClientRect();
-      const c = hit(e.clientX - r.left, e.clientY - r.top);
+      const [x, y] = heatmapPoint(e.clientX - r.left, e.clientY - r.top, r.width, r.height, parseFloat(canvas.style.width));
+      const c = hit(x, y);
       tip.style.display = c ? "block" : "none";
       if (c) {
         tip.textContent = c.label;
@@ -203,7 +219,7 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
       }
     });
     canvas.addEventListener("mouseleave", () => (tip.style.display = "none"));
-    host.append(wrap, el("p", "legend muted", (st.vsLeague
+    host.append(wrap, summaryText, el("p", "legend muted", (st.vsLeague
       ? "Red: used more than the league average. Blue: less. "
       : "Brighter: more rounds with a cast from that cell. ") +
       "Numbered rings are the strongest spots; an arrow means the casts mostly faced that way. " +
@@ -250,8 +266,14 @@ export async function mountBrief(root: HTMLElement, ds: Dataset, mode: BriefMode
     const peak = Math.max(...p.cells.map((c) => c[2]), 1);
     const cells: HeatCell[] = p.cells.map(([ix, iy, n]) => ({ ix, iy, v: n / peak, label: `${cellName(ix, iy)}: ${n}/${p.engagements} first fights` }));
     const canvas = el("canvas", "small");
+    const summary = heatmapSummary(`${p.name}'s Operator first-fight locations on ${st.map}, ${st.side}.`,
+      p.cells.map(([ix, iy, count]) => ({ ix, iy, count })), p.engagements, "tracked first fights");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", summary);
+    const summaryText = el("p", "legend muted", summary);
+    summaryText.setAttribute("aria-hidden", "true");
     drawHeatmap(canvas, cells, { n: ds.index.grid_n, size: 300, spawns: spawnsFor(st.map) });
-    host.append(el("h5", "", "Where it happens"), canvas);
+    host.append(el("h5", "", "Where it happens"), canvas, summaryText);
     host.append(evidenceBlock(`Rounds with ${p.name} on the Operator`, p.evidence.rounds, team, st.map));
   }
 
@@ -279,6 +301,7 @@ function card(ins: Insight, rank: number, team: TeamData, onShow: (i: Insight) =
   c.append(meta);
   const show = el("button", "link", "Show on map ↓");
   show.type = "button";
+  show.setAttribute("aria-label", `Show finding ${rank} for ${ins.map}, ${ins.side} on map`);
   show.addEventListener("click", () => onShow(ins));
   c.append(show, evidenceBlock("Evidence", ins.evidence, team, ins.map));
   return c;
@@ -384,10 +407,13 @@ function select(opts: [string, string][], value: string, on: (v: string) => void
 }
 function segmented(opts: [string, string][], value: string, on: (v: string) => void): HTMLElement {
   const g = el("div", "seg");
+  g.setAttribute("role", "group");
+  g.setAttribute("aria-label", "Side");
   for (const [v, t] of opts) {
     const b = el("button", v === value ? "on" : "", t);
     b.type = "button";
     b.dataset.v = v;
+    b.setAttribute("aria-pressed", String(v === value));
     b.addEventListener("click", () => {
       setSeg(g, v);
       on(v);
@@ -397,7 +423,11 @@ function segmented(opts: [string, string][], value: string, on: (v: string) => v
   return g;
 }
 function setSeg(g: HTMLElement, v: string): void {
-  g.querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b as HTMLElement).dataset.v === v));
+  g.querySelectorAll("button").forEach((b) => {
+    const selected = b.dataset.v === v;
+    b.classList.toggle("on", selected);
+    b.setAttribute("aria-pressed", String(selected));
+  });
 }
 function checkbox(text: string, value: boolean, on: (v: boolean) => void): HTMLElement {
   const l = el("label", "ctl check");

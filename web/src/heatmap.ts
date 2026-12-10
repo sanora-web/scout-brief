@@ -38,6 +38,11 @@ export interface HeatOptions {
 
 const GUTTER = 22;
 
+/** Translate pointer coordinates when the canvas is scaled to fit its container. */
+export function heatmapPoint(x: number, y: number, width: number, height: number, size: number): [number, number] {
+  return [x * size / width, y * size / height];
+}
+
 export function drawHeatmap(canvas: HTMLCanvasElement, cells: HeatCell[], opt: HeatOptions): (px: number, py: number) => HeatCell | undefined {
   const size = opt.size ?? 520;
   const total = size + GUTTER;
@@ -80,8 +85,8 @@ export function drawHeatmap(canvas: HTMLCanvasElement, cells: HeatCell[], opt: H
   ctx.restore();
 
   // axis labels: letters across the bottom, numbers down the left
-  ctx.fillStyle = "#6c7787";
-  ctx.font = "10px system-ui, sans-serif";
+  ctx.fillStyle = "#a6b2c2";
+  ctx.font = "12px system-ui, sans-serif";
   ctx.textAlign = "center";
   for (let i = 0; i < opt.n; i++) ctx.fillText(String.fromCharCode(65 + i), X0 + (i + 0.5) * cw, size + 14);
   ctx.textAlign = "right";
@@ -105,7 +110,7 @@ function drawSpawn(ctx: CanvasRenderingContext2D, sp: Spawn, size: number, flip:
   ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 4);
   ctx.fill();
   ctx.fillStyle = "#0b0e12";
-  ctx.font = "bold 10px system-ui, sans-serif";
+  ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(sp.text, cx, cy + 3.5);
 }

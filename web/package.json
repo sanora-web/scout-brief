@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/insights.test.ts src/orient.test.ts"
+    "test": "node --test src/insights.test.ts src/orient.test.ts src/heatmap.test.ts"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

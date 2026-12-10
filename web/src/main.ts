@@ -18,7 +18,7 @@ async function boot(): Promise<void> {
           <li><b>Self-scouting</b> runs the same view on our own team and adds a readability score, 0 to 100. It describes repetition in this sample and does not predict results.</li>
         </ul>
       </details>
-      <nav>
+      <nav aria-label="Brief views">
         <button data-tab="opponent" class="on">Opponent brief</button>
         <button data-tab="self">Self-scouting</button>
       </nav>
@@ -35,7 +35,11 @@ async function boot(): Promise<void> {
       : `Real match data · ${ds.index.source_note.replace(/ Match data provided by GRID; VALORANT is a trademark of Riot Games\./, "")}`;
     document.getElementById("foot")!.textContent = ds.index.source_note;
     const open = (tab: string) => {
-      document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", (b as HTMLElement).dataset.tab === tab));
+      document.querySelectorAll("nav button").forEach((b) => {
+        const selected = (b as HTMLElement).dataset.tab === tab;
+        b.classList.toggle("on", selected);
+        b.setAttribute("aria-pressed", String(selected));
+      });
       void mountBrief(view, ds, tab === "self" ? "self" : "opponent");
     };
     document.querySelectorAll("nav button").forEach((b) =>

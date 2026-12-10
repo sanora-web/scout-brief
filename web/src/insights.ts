@@ -46,6 +46,14 @@ export function cellName(ix: number, iy: number): string {
   return `${String.fromCharCode(65 + ix)}${iy + 1}`;
 }
 
+/** Summarise the displayed cells without relying on colour or hover. */
+export function heatmapSummary(subject: string, cells: readonly { ix: number; iy: number; count: number; league?: { count: number; sample: number } }[], sample: number, unit: string): string {
+  if (!cells.length) return `${subject} No coloured cells are shown.`;
+  const top = [...cells].sort((a, b) => b.count - a.count || a.ix - b.ix || a.iy - b.iy).slice(0, 3);
+  return `${subject} Highest shown cells by count: ${top.map((c) => `${cellName(c.ix, c.iy)}: ${c.count}/${sample} ${unit}` +
+    (c.league ? ` (league: ${c.league.count}/${c.league.sample})` : "")).join("; ")}.`;
+}
+
 const COMPASS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
 /** Compass word for a direction in game coordinates (+x east, +y north on the schematic). */
 export function compass(deg: number): string {

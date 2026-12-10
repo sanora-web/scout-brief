@@ -1,7 +1,7 @@
 // Run with: npm test   (Node's built-in test runner, no extra dependencies)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildInsights, cellName, compass, pct, zScore } from "./insights.ts";
+import { buildInsights, cellName, compass, heatmapSummary, pct, zScore } from "./insights.ts";
 import type { LeagueData, SideBlock, TeamData } from "./types.ts";
 
 const ev = (n: number) => ({ total: n, rounds: [] as [string, string, number][] });
@@ -25,6 +25,24 @@ const lgSide = (rounds: number): SideBlock => ({ rounds, matches: 10, games: 10,
 test("cell names read like a spreadsheet", () => {
   assert.equal(cellName(0, 0), "A1");
   assert.equal(cellName(3, 11), "D12");
+});
+
+test("heatmap summaries rank displayed cells and include the sample", () => {
+  const cells = [
+    { ix: 3, iy: 1, count: 4 }, { ix: 1, iy: 0, count: 8 },
+    { ix: 0, iy: 2, count: 8 }, { ix: 2, iy: 0, count: 2 },
+  ];
+  assert.equal(heatmapSummary("Utility on Map A.", cells, 20, "rounds with a cast"),
+    "Utility on Map A. Highest shown cells by count: A3: 8/20 rounds with a cast; B1: 8/20 rounds with a cast; D2: 4/20 rounds with a cast.");
+  assert.equal(cells[0].ix, 3);
+  assert.equal(heatmapSummary("Operator on Map A.", [{ ix: 2, iy: 3, count: 2 }], 5, "tracked first fights"),
+    "Operator on Map A. Highest shown cells by count: C4: 2/5 tracked first fights.");
+  assert.equal(heatmapSummary("Utility on Map A.", [{ ix: 0, iy: 0, count: 3, league: { count: 7, sample: 40 } }], 20, "rounds with a cast"),
+    "Utility on Map A. Highest shown cells by count: A1: 3/20 rounds with a cast (league: 7/40).");
+});
+
+test("heatmap summaries explain when no cells are shown", () => {
+  assert.equal(heatmapSummary("Utility on Map A.", [], 20, "rounds with a cast"), "Utility on Map A. No coloured cells are shown.");
 });
 
 test("compass words", () => {
