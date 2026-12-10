@@ -78,7 +78,7 @@ def _hotspots(cat_cells: dict, league_cells: dict | None, league_rounds: int, to
     out: list[dict] = []
     for _ in range(top):
         best = None
-        for (ix, iy) in left:
+        for (ix, iy) in sorted(left):
             r = _hood_rounds(left, ix, iy)
             if best is None or len(r) > best[0]:
                 best = (len(r), ix, iy, r)
@@ -268,7 +268,7 @@ def aggregate(data: ParsedData, categories: dict[str, str], min_casts: int = 1) 
             lcells = lg.cat_util[cat]["cells"] if lg is not None and cat in lg.cat_util else None
             by_category[cat]["hotspots"] = _hotspots(a["cells"], lcells, len(lg.rounds) if lg else 0)
         players = []
-        for pid, p in sorted(b.op_players.items(), key=lambda kv: -len(kv[1]["rounds"])):
+        for pid, p in sorted(b.op_players.items(), key=lambda kv: (-len(kv[1]["rounds"]), kv[0])):
             players.append({
                 "player_id": pid, "name": p["name"], "rounds": len(p["rounds"]),
                 "engagements": p["engagements"],
@@ -304,7 +304,7 @@ def aggregate(data: ParsedData, categories: dict[str, str], min_casts: int = 1) 
             if not scored:
                 continue
             avg = round(sum(s for _, s in scored) / len(scored), 1)
-            order = sorted(scored, key=lambda x: -x[1])
+            order = sorted(scored, key=lambda x: (-x[1], x[0]))
             for rank, (tid, _) in enumerate(order, 1):
                 pr = teams_out[tid]["maps"][m][side]["predictability"]
                 pr["league_avg"], pr["rank"], pr["of"] = avg, rank, len(scored)
@@ -332,7 +332,7 @@ def write_output(agg: dict, out_dir: str | Path, *, synthetic: bool, home_names:
     (out / "teams").mkdir(parents=True, exist_ok=True)
     labels = agg.get("series_labels", {})
     index_teams = []
-    for tid, t in sorted(agg["teams"].items(), key=lambda kv: kv[1]["name"].lower()):
+    for tid, t in sorted(agg["teams"].items(), key=lambda kv: (kv[1]["name"].lower(), kv[0])):
         rounds = sum(side["rounds"] for mp in t["maps"].values() for side in mp.values())
         matches = max((side["matches"] for mp in t["maps"].values() for side in mp.values()), default=0)
         index_teams.append({"id": tid, "name": t["name"], "rounds": rounds, "matches": matches,

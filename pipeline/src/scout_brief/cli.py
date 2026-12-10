@@ -104,7 +104,7 @@ def cmd_list_abilities(a: argparse.Namespace) -> None:
         for c in read_jsonl_zst(data_dir / r["ability_supplement"]):
             if c.get("ability"):
                 seen[c["ability"]] = seen.get(c["ability"], 0) + 1
-    for k, v in sorted(seen.items(), key=lambda kv: -kv[1]):
+    for k, v in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0])):
         print(f"{v:8d}  {k}")
 
 

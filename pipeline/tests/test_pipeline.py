@@ -1,19 +1,26 @@
 """Run: python -m unittest discover -s pipeline/tests -v   (from the repo root)
 Uses only the invented fixture in tests/fixtures/ - no GRID data is touched."""
+import io
 import json
 import math
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import mock_open, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from scout_brief import grid_schema as gs  # noqa: E402
 from scout_brief.aggregate import (_focus, _hotspots, aggregate, circular_mean, evidence,  # noqa: E402
-                                   predictability)
+                                   predictability, write_output)
+from scout_brief.cli import cmd_list_abilities  # noqa: E402
 from scout_brief.grid_adapter import inspect_series, parse_series  # noqa: E402
 from scout_brief.meta import GameInfo, PlayerInfo  # noqa: E402
-from scout_brief.models import RoundKey  # noqa: E402
+from scout_brief.models import Bounds, Cast, GameMeta, OperatorRound, ParsedData, RoundKey, RoundRecord  # noqa: E402
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "synthetic_series.json").read_text(encoding="utf-8"))
 
@@ -117,6 +124,20 @@ class HotspotTest(unittest.TestCase):
         self.assertEqual(spot["evidence"]["total"], 5)
         self.assertEqual(len(spot["evidence"]["rounds"]), 5)
 
+    def test_equal_hotspots_use_cell_coordinates_as_tiebreak(self):
+        keys = {RoundKey("s", "g", i) for i in (1, 2)}
+        cells = {(12, 12): cell(2, keys), (2, 2): cell(2, keys)}
+        spots = _hotspots(cells, None, 0)
+        self.assertEqual([(s["ix"], s["iy"], s["rounds"]) for s in spots],
+                         [(2, 2, 2), (12, 12, 2)])
+        self.assertEqual(spots, _hotspots(dict(reversed(list(cells.items()))), None, 0))
+
+    def test_hotspot_round_count_takes_priority_over_coordinates(self):
+        keys = [RoundKey("s", "g", i) for i in (1, 2, 3)]
+        cells = {(2, 2): cell(2, keys[:2]), (12, 12): cell(3, keys)}
+        self.assertEqual([(s["ix"], s["rounds"]) for s in _hotspots(cells, None, 0)],
+                         [(12, 3), (2, 2)])
+
 
 class AimTest(unittest.TestCase):
     def test_opposite_directions_cancel(self):
@@ -203,6 +224,89 @@ class AggregateTest(unittest.TestCase):
         hs = red["by_category"]["placeable"]["hotspots"][0]
         self.assertAlmostEqual(hs["aim"]["deg"], 90.0)  # fixture casts face +y
         self.assertEqual(hs["evidence"]["total"], 2)
+
+    def test_hash_seed_does_not_change_written_json(self):
+        script = """
+import copy
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd() / 'pipeline' / 'tests'))
+from test_pipeline import FX, games
+from scout_brief.aggregate import aggregate, write_output
+from scout_brief.grid_adapter import parse_series
+from scout_brief.meta import PlayerInfo
+
+fixture = copy.deepcopy(FX)
+for env in fixture['envelopes']:
+    for event in env['events']:
+        if event['type'] == 'round-ended-freezetime':
+            event['seriesState']['games'][0]['teams'][1]['players'].append(
+                {'id': 'p-blue-2', 'inventory': ['operator']})
+game_list = games()
+game_list[0].players['p-blue-2'] = PlayerInfo('p-blue-2', 'FakeBlue2', 't-blue', 'Fake Blue', 'FakeAgentB', '')
+parsed = parse_series('s-fake', fixture['envelopes'], fixture['supplement'], game_list)
+write_output(aggregate(parsed, {'synthetic-trap': 'placeable'}), sys.argv[1],
+             synthetic=True, home_names=[], generated_at='fixed', source_note='synthetic')
+"""
+        root = Path(__file__).resolve().parents[2]
+        outputs = []
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            for seed in range(1, 17):
+                out = Path(tmp) / str(seed)
+                subprocess.run([sys.executable, "-c", script, str(out)], cwd=root,
+                               env={**os.environ, "PYTHONHASHSEED": str(seed)}, check=True)
+                outputs.append({str(path.relative_to(out)): path.read_bytes()
+                                for path in out.rglob("*.json")})
+        self.assertTrue(outputs[0])
+        for output in outputs[1:]:
+            self.assertEqual(outputs[0], output)
+        blue = json.loads(outputs[0]["teams/t-blue.json"])
+        players = blue["maps"]["Synthetic Map"]["defense"]["operator"]["players"]
+        self.assertEqual([(p["player_id"], p["rounds"]) for p in players],
+                         [("p-blue-1", 2), ("p-blue-2", 2)])
+
+    def test_equal_scores_and_team_names_use_team_id_as_tiebreak(self):
+        data = ParsedData(games=[GameMeta("s", "g", "m", Bounds(0, 100, 0, 100))])
+        for tid, name in (("z", "SAME"), ("a", "Same"), ("0", "Alpha")):
+            for i in range(1, 21):
+                key = RoundKey("s", "g", i)
+                data.rounds.append(RoundRecord(key, "m", tid, name, "attack"))
+                for x in (10, 90 if tid == "0" else 10):
+                    data.casts.append(Cast(key, "m", tid, "attack", "p", "P", "A", "ability", 1, x, 10))
+        agg = aggregate(data, {"ability": "placeable"})
+        for tid, rank in (("a", 1), ("z", 2)):
+            pr = agg["teams"][tid]["maps"]["m"]["attack"]["predictability"]
+            self.assertEqual((pr["score"], pr["rank"], pr["of"]), (100.0, rank, 3))
+        pr = agg["teams"]["0"]["maps"]["m"]["attack"]["predictability"]
+        self.assertLess(pr["score"], 100.0)
+        self.assertEqual(pr["rank"], 3)
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[2]) as tmp:
+            write_output(agg, tmp, synthetic=True, home_names=[], generated_at="fixed", source_note="synthetic")
+            index = json.loads((Path(tmp) / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual([team["id"] for team in index["teams"]], ["0", "a", "z"])
+
+    def test_operator_round_count_takes_priority_over_player_id(self):
+        data = ParsedData()
+        for pid, round_numbers in (("a", (1,)), ("z", (1, 2)), ("b", (1,))):
+            for number in round_numbers:
+                key = RoundKey("s", "g", number)
+                data.operator_rounds.append(OperatorRound(key, "m", "t", "attack", pid, pid))
+        players = aggregate(data, {})["teams"]["t"]["maps"]["m"]["attack"]["operator"]["players"]
+        self.assertEqual([(p["player_id"], p["rounds"]) for p in players],
+                         [("z", 2), ("a", 1), ("b", 1)])
+
+
+class CliOrderingTest(unittest.TestCase):
+    def test_equal_ability_counts_use_ability_id_as_tiebreak(self):
+        from argparse import Namespace
+        output = io.StringIO()
+        with patch("scout_brief.cli._refuse_if_inside_repo"), \
+             patch("builtins.open", mock_open(read_data="ability_supplement\ninvented\n")), \
+             patch("scout_brief.cli.read_jsonl_zst", return_value=[{"ability": "z"}, {"ability": "a"},
+                                                                  {"ability": "zz"}, {"ability": "zz"}]), \
+             redirect_stdout(output):
+            cmd_list_abilities(Namespace(data_dir="unused", limit=0))
+        self.assertEqual(output.getvalue().splitlines(), ["       2  zz", "       1  a", "       1  z"])
 
 
 class RealDataShapeTests(unittest.TestCase):
