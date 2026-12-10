@@ -94,7 +94,7 @@ GRID gives the position of the caster when an ability is used, not where it land
 
 ## Built with JetBrains tools
 
-PyCharm for the pipeline, WebStorm for the web app, and Junie / Air for agent-assisted work. How each one is used, and the evidence trail, is written down in [docs/jetbrains-plan.md](docs/jetbrains-plan.md). That file will be rewritten with what actually happened before submission.
+Junie CLI (the JetBrains coding agent) was used for four review-and-fix sessions on this code: parser edge cases, deterministic output order, page legibility and accessibility, and checking the docs against the code. Each session is one commit (`69923ed`, `8f85784`, `51ae86f`, `58b6308`). What was asked, what Junie changed and how I checked it is written down in [AI_SHOWCASE.md](AI_SHOWCASE.md). PyCharm and WebStorm are not listed here yet; they will be added only after real use, with screenshots.
 
 ## Layout
 

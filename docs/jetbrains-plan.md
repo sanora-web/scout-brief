@@ -8,7 +8,9 @@ The rules need at least one JetBrains tool (IDE, Air or Junie), and the judges s
 |---|---|
 | Project scaffold, pipeline, UI | written on a Linux box with plain tooling (honest note: **before** any JetBrains tool was used) |
 | `.idea/` folder | **not created by hand on purpose.** It will be committed after PyCharm / WebStorm generate it, so it is genuine |
-| `.junie/` / `.air/` | not yet |
+| `.junie/` / `.air/` | `.junie/guidelines.md` is committed |
+| Junie CLI | used for four sessions on 2026-12-10 (commits `69923ed`, `8f85784`, `51ae86f`, `58b6308`); see `AI_SHOWCASE.md` |
+| PyCharm / WebStorm | not recorded yet; add only after real use, with screenshots |
 
 ## Plan
 

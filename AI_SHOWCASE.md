@@ -10,7 +10,7 @@ The first scaffold (repo layout, parser written from the hackathon docs, synthet
 
 | Tool | Used for | Evidence |
 |---|---|---|
-| Junie CLI | Four sessions: parser review, deterministic output order, accessibility, docs check | Commits `69923ed`, `8f85784`, `51ae86f`, and the docs commit that follows; prompts and session ids below |
+| Junie CLI | Four sessions: parser review, deterministic output order, accessibility, docs check | Commits `69923ed`, `8f85784`, `51ae86f`, `58b6308`; prompts and session ids below |
 | JetBrains IDEs (PyCharm, WebStorm) | Not yet recorded here. Add only after real use, with screenshots | TODO |
 | Other AI agent | First scaffold and the rest of the code before the Junie sessions, outside JetBrains tools | git history |
 

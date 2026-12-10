@@ -50,7 +50,13 @@ TODO(data): one real example per bullet, with real numbers, once the pipeline ha
   - Spots are the best 3×3 block of cells with rounds counted as a union.
   - Unusualness is a z-score against the league rate. It ranks cards; it is not presented as a significance test.
   - All guesses about the feed's JSON shape sit in a single file with a command that checks them against a real series.
-- **JetBrains tools.** TODO(owner): fill in only what actually happened. Plan, from `docs/jetbrains-plan.md`: PyCharm for the pipeline (test runner, debugger on the first real feed), WebStorm for the web app, Junie and Air for scoped agent tasks with reviewed diffs, and the `.idea`, `.junie` / `.air` folders committed as evidence. TODO(data): a sentence per tool with a concrete thing it did.
+- **JetBrains tools.** After the hackathon AI licence was activated, I ran Junie CLI (26.12.1) on this project for four sessions, each with a written task. Junie ran the tests itself in each session.
+  1. *Parser edge cases* (`69923ed`). Junie wrote failing tests with invented data, then fixed how the parser handles missing or null fields, duplicate events, malformed metadata rows and non-object JSON lines. Python tests went from 32 to 73.
+  2. *Deterministic output order* (`8f85784`). I had noticed that two builds on the same input could list tied entries in a different order. Junie found the tie-breaks that were missing and added tests that compare the written JSON across 16 hash seeds.
+  3. *Legibility and accessibility* (`51ae86f`). Larger text and tap targets, keyboard focus styles, labels, and short text summaries of the heatmaps.
+  4. *Docs against code* (`58b6308`). Junie compared the README and design notes with the code and corrected statements that were wrong or out of date.
+
+  I read every diff. For the two pipeline sessions I also rebuilt the real VCT Americas aggregates with the old and new code and compared them before committing, and I kept all of Junie's changes. The first scaffold, before these sessions, was drafted with another AI coding agent outside JetBrains tools. PyCharm and WebStorm are not part of this write-up yet; I will add them only with screenshots of real use. Details: `AI_SHOWCASE.md`.
 - **Data licence handling.** The GRID data stays outside the repo; `.gitignore` and a pre-push script block it; the deployed site contains aggregates only.
 
 ## Challenges
@@ -77,7 +83,7 @@ TODO(owner/data).
 
 ## Built with
 
-Python (standard library), TypeScript, Vite, HTML canvas, Cloudflare Pages, GitHub, GRID esports data. JetBrains tools: PyCharm and WebStorm are installed; using them on this project (IDE project config, test runner, screen recording) is the next step and is still pending. Junie CLI was installed but could not run (no active JetBrains AI subscription); nothing was built with it.
+Python (standard library), TypeScript, Vite, HTML canvas, Cloudflare Pages, GitHub, GRID esports data, Junie CLI (JetBrains). Junie CLI was used for four review-and-fix sessions (parser edge cases, deterministic output, accessibility, docs). PyCharm and WebStorm are not listed here until there are screenshots of real use.
 
 ## Links (fill at submission)
 
