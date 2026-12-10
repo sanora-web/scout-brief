@@ -48,33 +48,45 @@ def load_games(meta_dir: str | Path, title: str = "val") -> dict[str, list[GameI
     index: dict[tuple[str, str], GameInfo] = {}
 
     with open(meta_dir / "games.csv", newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
+        for r in csv.DictReader(f, strict=True):
+            if None in r:
+                raise ValueError("game row has extra fields")
             if r.get("title", title) != title:
                 continue
-            if r.get("session", "1") != "1" or r.get("session_valid", "True").lower() in ("false", "0"):
+            if r.get("session", "1") != "1" or (r.get("session_valid") or "True").lower() in ("false", "0"):
                 continue
-            g = GameInfo(r["series_id"], r["game_id"], r["map"], r.get("patch", ""))
+            if not all(r.get(key) for key in ("series_id", "game_id", "map")):
+                raise ValueError("game row is missing a required series_id, game_id or map")
+            g = GameInfo(r["series_id"], r["game_id"], r["map"], r.get("patch") or "")
             try:
-                g.total_rounds = int(r.get("team1_score") or 0) + int(r.get("team2_score") or 0)
-            except ValueError:
-                g.total_rounds = 0
+                scores = (int(r["team1_score"]), int(r["team2_score"]))
+                if all(score >= 0 for score in scores):
+                    g.total_rounds = sum(scores)
+            except (KeyError, TypeError, ValueError):
+                pass
             for n in ("team1", "team2"):
-                if r.get(f"{n}_id"):
+                if r.get(f"{n}_id") and g.total_rounds:
                     final = normalise_side(r.get(f"{n}_side"))
                     g.team_start_side[r[f"{n}_id"]] = (
-                        start_side_from_final(final, g.total_rounds) if final and g.total_rounds else (final or ""))
+                        start_side_from_final(final, g.total_rounds) if final else "")
             by_series[g.series_id].append(g)
             index[(g.series_id, g.game_id)] = g
 
     with open(meta_dir / "rosters.csv", newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
+        for r in csv.DictReader(f, strict=True):
+            if None in r:
+                raise ValueError("roster row has extra fields")
             if r.get("title", title) != title or r.get("session", "1") != "1":
                 continue
+            if not all(r.get(key) for key in ("series_id", "game_id")):
+                raise ValueError("roster row is missing a required series_id or game_id")
             g = index.get((r["series_id"], r["game_id"]))
             if g is None:
                 continue
+            if not all(r.get(key) for key in ("player_id", "team_id")):
+                raise ValueError("roster row is missing a required player_id or team_id")
             g.players[r["player_id"]] = PlayerInfo(
-                r["player_id"], r["player_name"], r["team_id"], r["team_name"],
-                r.get("character_name", ""), (r.get("side") or "").lower(),
+                r["player_id"], r.get("player_name") or "", r["team_id"], r.get("team_name") or "",
+                r.get("character_name") or "", (r.get("side") or "").lower(),
             )
     return by_series

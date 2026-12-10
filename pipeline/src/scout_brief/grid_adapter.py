@@ -5,6 +5,7 @@ This module contains no guesses about JSON paths: those all live in grid_schema.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 
 from . import grid_schema as gs
@@ -13,6 +14,15 @@ from .models import (Bounds, Cast, GameMeta, OperatorRound, ParsedData, RoundKey
 
 # kept for backwards compatibility with earlier imports
 side_for_round = gs.side_for_round
+
+
+def _number(value: object) -> bool:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def _best_position(cast: dict) -> tuple[float, float, float | None, float | None] | None:
@@ -26,14 +36,20 @@ def _best_position(cast: dict) -> tuple[float, float, float | None, float | None
     if q in ("ok", "missing_after", "missing_before") and cast.get("interpolated"):
         src = cast["interpolated"]
     elif q == "gap_exceeded":
-        frames = [f for f in (cast.get("frame_before"), cast.get("frame_after")) if f]
+        frames = [f for f in (cast.get("frame_before"), cast.get("frame_after"))
+                  if isinstance(f, dict) and _number(f.get("offset_ms"))]
         if frames:
             src = min(frames, key=lambda fr: abs(fr["offset_ms"]))
-    if not src:
+    if not isinstance(src, dict):
         return None
-    p = src["position"]
+    p = src.get("position")
+    if not isinstance(p, dict) or not _number(p.get("x")) or not _number(p.get("y")):
+        return None
     v = src.get("view") or {}
-    return p["x"], p["y"], v.get("x"), v.get("y")
+    if not isinstance(v, dict):
+        v = {}
+    vx, vy = v.get("x"), v.get("y")
+    return p["x"], p["y"], vx if _number(vx) else None, vy if _number(vy) else None
 
 
 class _RoundClock:
@@ -63,10 +79,23 @@ def parse_series(series_id: str, envelopes: Iterable[dict], supplement: Iterable
     pr.setdefault("game_ids", set()); pr.setdefault("bounds", {}); pr.setdefault("round_start_sides", 0)
     pr.setdefault("players_seen", 0); pr.setdefault("operator_rounds", 0); pr.setdefault("op_kills_with_pos", 0)
     fallback_checks: list[bool] = []
+    previous_env = None
 
     for env in envelopes:
-        t = gs.parse_ts(env["occurredAt"])
-        for ev in env["events"]:
+        if not isinstance(env, dict) or env == previous_env:
+            continue
+        previous_env = env
+        try:
+            t = gs.parse_ts(env.get("occurredAt"))
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            continue
+        seen_events: list[dict] = []
+        for ev in env.get("events") or []:
+            if not isinstance(ev, dict) or not ev.get("type"):
+                continue
+            if ev.get("id") and ev in seen_events:
+                continue
+            seen_events.append(ev)
             typ = ev["type"]
             gstates = gs.game_states(ev)
 
@@ -77,8 +106,10 @@ def parse_series(series_id: str, envelopes: Iterable[dict], supplement: Iterable
             gid = gs.current_game_id(ev)
             if gid is not None:
                 pr["game_ids"].add(gid)
-                if gid in game_by_id:
+                if gid != current_game:
+                    current = None
                     current_game = gid
+                if gid in game_by_id:
                     b = gs.game_bounds(gs.current_game(ev))
                     if b:
                         bounds_by_game[gid] = b
@@ -96,6 +127,8 @@ def parse_series(series_id: str, envelopes: Iterable[dict], supplement: Iterable
             elif typ == "game-started-round" and current_game in game_by_id:
                 gi = game_by_id[current_game]
                 rounds_by_game.setdefault(current_game, [])
+                if current is not None and current.ended_at is None:
+                    current.ended_at = math.nextafter(t, -math.inf)
                 round_no = gs.round_number(ev) or len(rounds_by_game[current_game]) + 1
                 sides = gs.sides_at_round_start(ev)
                 if sides:
@@ -127,12 +160,15 @@ def parse_series(series_id: str, envelopes: Iterable[dict], supplement: Iterable
                             current.spawn[tid] = ((sum(p[0] for p in pts) / len(pts) - bd.min_x) / (bd.max_x - bd.min_x),
                                                   (sum(p[1] for p in pts) / len(pts) - bd.min_y) / (bd.max_y - bd.min_y))
 
-            elif typ == "player-killed-player" and current is not None and current.live_at:
+            elif typ == "player-killed-player" and current is not None and current.live_at is not None and t >= current.live_at:
                 hit = gs.kill_by_operator(ev, current.operator_holders)
                 if hit:
                     current.operator_holders.add(hit[0])  # picked up mid-round
-                if hit and hit[0] not in current.first_op_kill:
+                previous = current.first_op_kill.get(hit[0]) if hit else None
+                if hit and (previous is None or t - current.live_at < previous[0]):
                     pid, x, y = hit
+                    if previous is not None and previous[1] is not None and previous[2] is not None:
+                        pr["op_kills_with_pos"] -= 1
                     current.first_op_kill[pid] = (t - current.live_at, x, y)
                     if x is not None and y is not None:
                         pr["op_kills_with_pos"] += 1
@@ -176,25 +212,36 @@ def parse_series(series_id: str, envelopes: Iterable[dict], supplement: Iterable
 
     # --- casts from the supplement -------------------------------------------------
     matched = dropped = 0
-    windows = {gid: [(rc.round_no, rc.live_at, rc.ended_at) for rc in clocks if rc.live_at]
+    windows = {gid: [(rc.round_no, rc.live_at, rc.ended_at) for rc in clocks if rc.live_at is not None]
                for gid, clocks in rounds_by_game.items()}
     by_no = {gid: {rc.round_no: rc for rc in clocks} for gid, clocks in rounds_by_game.items()}
+    seen_casts: set[str] = set()
     for c in supplement:
+        if not isinstance(c, dict):
+            continue
         gid = c.get("game_id")
         if gid in rolled_back or gid not in game_by_id or not c.get("ability"):
             continue
+        cast_id = c.get("grid_event_id")
+        if isinstance(cast_id, str) and cast_id and cast_id in seen_casts:
+            continue
         gi = game_by_id[gid]
-        p = gi.players.get(c["player_id"])
+        p = gi.players.get(c.get("player_id"))
         pos = _best_position(c)
         if p is None or pos is None:
             continue
-        tc = gs.parse_ts(c["occurred_at"])
+        try:
+            tc = gs.parse_ts(c.get("occurred_at"))
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            continue
         rno = gs.cast_round(windows.get(gid, []), tc)
         rc = by_no.get(gid, {}).get(rno) if rno else None
         if rc is None or p.team_id not in rc.side_by_team:
             dropped += 1  # buy-phase signature abilities etc.
             continue
         matched += 1
+        if isinstance(cast_id, str) and cast_id:
+            seen_casts.add(cast_id)
         out.casts.append(Cast(RoundKey(series_id, gid, rc.round_no), gi.map_name, p.team_id,
                               rc.side_by_team[p.team_id], p.player_id, p.name, p.agent,
                               c["ability"], tc - rc.live_at, pos[0], pos[1], c.get("quality", "ok"),

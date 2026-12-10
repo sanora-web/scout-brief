@@ -13,17 +13,18 @@ from pathlib import Path
 def _open_text(path: Path):
     try:
         from compression import zstd  # type: ignore[import-not-found]  # Python 3.14+
-
-        return zstd.open(path, "rt", encoding="utf-8")
     except ImportError:
-        import zstandard  # type: ignore[import-not-found]
+        import zstandard as zstd  # type: ignore[import-not-found]
 
-        return zstandard.open(path, "rt", encoding="utf-8")
+    return zstd.open(path, "rt", encoding="utf-8")
 
 
 def read_jsonl_zst(path: str | Path) -> Iterator[dict]:
     with _open_text(Path(path)) as f:
-        for line in f:
+        for line_no, line in enumerate(f, 1):
             line = line.strip()
             if line:
-                yield json.loads(line)
+                record = json.loads(line)
+                if not isinstance(record, dict):
+                    raise ValueError(f"line {line_no}: expected a JSON object")
+                yield record

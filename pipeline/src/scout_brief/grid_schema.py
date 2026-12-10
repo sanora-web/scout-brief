@@ -8,6 +8,7 @@ arrives: run inspect, fix the failing functions here, re-run the tests. That is 
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
@@ -37,16 +38,31 @@ def current_game_id(event: dict) -> str | None:
 # A2  map bounds. VERIFIED: game["map"] = {id, name, bounds:{min:{x,y}, max:{x,y}}} (map name is
 #     the lower-case name, e.g. "lotus"). Flat minX/maxX form kept as a harmless fallback.
 # ---------------------------------------------------------------------------
+def _coordinate(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        return value if math.isfinite(value) else None
+    except OverflowError:
+        return None
+
+
 def game_bounds(game: dict) -> Bounds | None:
     raw = (game.get("map") or {}).get("bounds")
     if not isinstance(raw, dict):
         return None
     try:
         if "min" in raw and "max" in raw:
-            return Bounds(raw["min"]["x"], raw["max"]["x"], raw["min"]["y"], raw["max"]["y"])
-        return Bounds(raw["minX"], raw["maxX"], raw["minY"], raw["maxY"])
+            values = (raw["min"]["x"], raw["max"]["x"], raw["min"]["y"], raw["max"]["y"])
+        else:
+            values = (raw["minX"], raw["maxX"], raw["minY"], raw["maxY"])
     except (KeyError, TypeError):
         return None
+    min_x, max_x, min_y, max_y = (_coordinate(value) for value in values)
+    if (min_x is None or max_x is None or min_y is None or max_y is None
+            or min_x >= max_x or min_y >= max_y):
+        return None
+    return Bounds(min_x, max_x, min_y, max_y)
 
 
 # ---------------------------------------------------------------------------
@@ -70,6 +86,8 @@ def sides_at_round_start(event: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     for g in [current_game(event)] if current_game(event) else []:
         for team in g.get("teams") or []:
+            if not isinstance(team, dict):
+                continue
             s = normalise_side(team.get("side"))
             if s and team.get("id"):
                 out[team["id"]] = s
@@ -122,7 +140,8 @@ def players_in_state(event: dict) -> list[dict]:
     out: list[dict] = []
     for g in [current_game(event)] if current_game(event) else []:
         for team in g.get("teams") or []:
-            out += team.get("players") or []
+            if isinstance(team, dict):
+                out += [p for p in (team.get("players") or []) if isinstance(p, dict)]
     return out
 
 
@@ -131,8 +150,17 @@ def team_positions(event: dict) -> dict[str, list[tuple[float, float]]]:
     out: dict[str, list[tuple[float, float]]] = {}
     g = current_game(event)
     for team in (g or {}).get("teams") or []:
-        pts = [(p["position"]["x"], p["position"]["y"]) for p in team.get("players") or []
-               if isinstance(p.get("position"), dict) and "x" in p["position"] and "y" in p["position"]]
+        if not isinstance(team, dict):
+            continue
+        pts = []
+        for p in team.get("players") or []:
+            if not isinstance(p, dict):
+                continue
+            pos = p.get("position")
+            if isinstance(pos, dict):
+                x, y = _coordinate(pos.get("x")), _coordinate(pos.get("y"))
+                if x is not None and y is not None:
+                    pts.append((x, y))
         if team.get("id") and pts:
             out[team["id"]] = pts
     return out
@@ -154,7 +182,9 @@ def kill_by_operator(event: dict, holders: set[str]) -> tuple[str, float | None,
     weapons = ((delta.get("game") or {}).get("weaponKills")) or ((delta.get("round") or {}).get("weaponKills")) or {}
     if pid and any(OPERATOR_TOKEN in str(w).lower() for w in weapons):
         pos = (((actor.get("state") or {}).get("game")) or {}).get("position") or {}
-        return pid, pos.get("x"), pos.get("y")
+        if not isinstance(pos, dict):
+            pos = {}
+        return pid, _coordinate(pos.get("x")), _coordinate(pos.get("y"))
     return None
 
 
@@ -176,7 +206,12 @@ def cast_round(live_windows: list[tuple[int, float, float | None]], t: float) ->
 # ---------------------------------------------------------------------------
 def round_number(event: dict) -> int | None:
     rid = str((event.get("target") or {}).get("id") or "")
-    return int(rid[6:]) if rid.startswith("round-") and rid[6:].isdigit() else None
+    if rid.startswith("round-") and rid[6:].isdigit():
+        try:
+            return int(rid[6:])
+        except ValueError:
+            pass
+    return None
 
 
 def parse_ts(s: str) -> float:
