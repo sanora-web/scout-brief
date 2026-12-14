@@ -8,8 +8,6 @@ Coaches scrub through VODs to find where a team likes to put its traps, which wa
 
 The second half came from a simple thought: whatever I can read about an opponent, an opponent can read about us. So the same view runs on our own team, with a score for how repetitive our habits are.
 
-[TODO(owner): one or two sentences of personal motivation, in my own words. Delete this line if there is none.]
-
 ## What it does
 
 - **Opponent brief.** Pick a team. You get headline cards such as "Throws flashes around I5 in 63% of attack rounds on haven, usually facing north (n=93). League average: 18%." (G2 Esports, 59 of 93 rounds, 3.6 times the league rate). Cards are ranked by how far the team sits above the league average, and cards with small samples are hidden.
@@ -76,7 +74,7 @@ Python (standard library), TypeScript, Vite, HTML canvas, Cloudflare Pages, GitH
 
 - Repo (MIT): https://github.com/sanora-web/scout-brief
 - Live demo: https://scout-brief.pages.dev/
-- Video: [TODO: YouTube link after the public upload]
+- Video: {{VIDEO_URL}}
 - AI workflow write-up: https://github.com/sanora-web/scout-brief/blob/main/AI_SHOWCASE.md
 
 Match data provided by GRID. VALORANT is a trademark of Riot Games. Not endorsed by Riot Games, Cloud9 or JetBrains.
