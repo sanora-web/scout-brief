@@ -28,8 +28,6 @@ Coaches scrub through VODs to find where a team likes to put its traps, which wa
 
 The second half came from a simple thought: whatever I can read about an opponent, an opponent can read about us. So the same view runs on our own team, with a score for how repetitive our habits are.
 
-TODO(owner): one or two sentences of personal motivation, in the owner's own words, if there is any. Leave out if not true.
-
 ## What it does
 
 - **Opponent brief.** Pick a team. You get headline cards such as "Throws flashes around I5 in 63% of attack rounds on haven, usually facing north (n=93). League average: 18%." (G2 Esports, 59 of 93 rounds, 3.6 times the league rate). Cards are ranked by how far the team sits above the league average, with small-sample cards hidden.

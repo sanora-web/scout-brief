@@ -94,7 +94,7 @@ GRID gives the position of the caster when an ability is used, not where it land
 
 ## Built with JetBrains tools
 
-Junie CLI (the JetBrains coding agent) was used for four review-and-fix sessions on this code: parser edge cases, deterministic output order, page legibility and accessibility, and checking the docs against the code. Each session is one commit (`69923ed`, `8f85784`, `51ae86f`, `58b6308`). What was asked, what Junie changed and how I checked it is written down in [AI_SHOWCASE.md](AI_SHOWCASE.md). PyCharm and WebStorm are not listed here yet; they will be added only after real use, with screenshots.
+Junie CLI (the JetBrains coding agent) was used for four review-and-fix sessions on this code: parser edge cases, deterministic output order, page legibility and accessibility, and checking the docs against the code. Each session is one commit (`69923ed`, `8f85784`, `51ae86f`, `58b6308`). What was asked, what Junie changed and how I checked it is written down in [AI_SHOWCASE.md](AI_SHOWCASE.md). Junie CLI is the only JetBrains tool used in this project; PyCharm and WebStorm were not used.
 
 ## Layout
 
@@ -105,7 +105,7 @@ Junie CLI (the JetBrains coding agent) was used for four review-and-fix sessions
 | `config/ability_categories.json` | ability id → category (placeable, recon, smoke, stall, flash, other) |
 | `docs/data-model.md` | what the pipeline expects from the feed, definitions, what is still a guess |
 | `docs/landing-spot.md` | why landing spots are not estimated |
-| `docs/devpost-description.md`, `docs/devpost-description-final.md`, `docs/video-script.md`, `AI_SHOWCASE.md` | submission drafts; the `-final` file is the text for the Devpost form (video link and personal motivation still open) |
+| `docs/devpost-description.md`, `docs/devpost-description-final.md`, `docs/video-script.md`, `AI_SHOWCASE.md` | submission drafts; the `-final` file is the text for the Devpost form (the video link is added at submission) |
 | `scripts/` | synthetic sample generator, pre-push data check |
 
 ## Known gaps
