@@ -105,7 +105,7 @@ Junie CLI (the JetBrains coding agent) was used for four review-and-fix sessions
 | `config/ability_categories.json` | ability id → category (placeable, recon, smoke, stall, flash, other) |
 | `docs/data-model.md` | what the pipeline expects from the feed, definitions, what is still a guess |
 | `docs/landing-spot.md` | why landing spots are not estimated |
-| `docs/devpost-description.md`, `docs/video-script.md`, `AI_SHOWCASE.md` | submission drafts (TODOs marked) |
+| `docs/devpost-description.md`, `docs/devpost-description-final.md`, `docs/video-script.md`, `AI_SHOWCASE.md` | submission drafts; the `-final` file is the text for the Devpost form (video link and personal motivation still open) |
 | `scripts/` | synthetic sample generator, pre-push data check |
 
 ## Known gaps
