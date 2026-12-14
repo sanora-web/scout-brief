@@ -1,6 +1,6 @@
 # Devpost description: outline and draft
 
-Voice: first person, plain. No claims that have not been measured. `TODO(data)` = needs a number from the real GRID run. `TODO(owner)` = needs a decision or something only the owner can supply.
+Voice: first person, plain. No claims that have not been measured. The only open item is the video link, which is added after the YouTube upload.
 
 Category: 1 (VAL/GC). Bonus: Best AI-Powered Workflow Story (link to `AI_SHOWCASE.md`).
 
